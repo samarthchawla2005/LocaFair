@@ -1,0 +1,317 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.state is string && data.state.size() <= 80 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+             data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 40 &&
+             data.preferredCurrency is string && data.preferredCurrency.size() == 3 &&
+             (!('homeCity' in data) || (data.homeCity is string && data.homeCity.size() <= 80)) &&
+             data.travelInterests is list && data.travelInterests.size() <= 10 &&
+             (data.travelInterests.size() == 0 || (data.travelInterests[0] is string && data.travelInterests[0].size() <= 40)) &&
+             data.showPublicUsername is bool &&
+             data.showProfilePhoto is bool &&
+             data.notificationsEnabled is bool;
+    }
+
+    function isValidSavedProduct(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.targetCity is string && data.targetCity.size() >= 1 && data.targetCity.size() <= 80 &&
+             data.targetCountry is string && data.targetCountry.size() >= 1 && data.targetCountry.size() <= 80 &&
+             (data.referenceMinPrice is int || data.referenceMinPrice is float) && data.referenceMinPrice >= 0 && data.referenceMinPrice <= 10000000 &&
+             (data.referenceMaxPrice is int || data.referenceMaxPrice is float) && data.referenceMaxPrice >= data.referenceMinPrice && data.referenceMaxPrice <= 10000000 &&
+             data.currency is string && data.currency.size() == 3 &&
+             data.watchEnabled is bool &&
+             data.alertThresholdPercent is int && data.alertThresholdPercent >= 5 && data.alertThresholdPercent <= 100;
+    }
+
+    function isValidSavedLocation(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.state is string && data.state.size() <= 80 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+             data.neighbourhood is string && data.neighbourhood.size() <= 80 &&
+             data.currency is string && data.currency.size() == 3 &&
+             data.offlineSaved is bool;
+    }
+
+    function isValidPriceContribution(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.contributorLabel is string && data.contributorLabel.size() >= 1 && data.contributorLabel.size() <= 50 &&
+             data.visibility == 'public' &&
+             data.contributionType in ['PRODUCT', 'SERVICE', 'TRANSPORTATION'] &&
+             data.itemName is string && data.itemName.size() >= 2 && data.itemName.size() <= 120 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+             (!('brand' in data) || (data.brand is string && data.brand.size() <= 60)) &&
+             (data.quantity is int || data.quantity is float) && data.quantity > 0 && data.quantity <= 100000 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30 &&
+             (data.price is int || data.price is float) && data.price > 0 && data.price <= 10000000 &&
+             data.currency is string && data.currency.size() == 3 &&
+             (!('shopName' in data) || (data.shopName is string && data.shopName.size() <= 100)) &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.state is string && data.state.size() <= 80 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+             data.neighbourhood is string && data.neighbourhood.size() >= 1 && data.neighbourhood.size() <= 80 &&
+             (!('shopLocationNote' in data) || (data.shopLocationNote is string && data.shopLocationNote.size() <= 150)) &&
+             data.observedDate is string && data.observedDate.size() >= 8 && data.observedDate.size() <= 20 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+             data.verificationStatus in ['UNVERIFIED_COMMUNITY_REPORT', 'COMMUNITY_CONFIRMED', 'RECEIPT_VERIFIED', 'OFFICIAL_PRICE', 'BUSINESS_SUBMITTED'] &&
+             data.confirmationsCount is int && data.confirmationsCount >= 0 && data.confirmationsCount <= 1000000 &&
+             data.disputesCount is int && data.disputesCount >= 0 && data.disputesCount <= 1000000 &&
+             (!('startPoint' in data) || (data.startPoint is string && data.startPoint.size() <= 100)) &&
+             (!('destination' in data) || (data.destination is string && data.destination.size() <= 100)) &&
+             (!('vehicleType' in data) || (data.vehicleType is string && data.vehicleType.size() <= 60)) &&
+             (!('distanceKm' in data) || ((data.distanceKm is int || data.distanceKm is float) && data.distanceKm >= 0 && data.distanceKm <= 10000)) &&
+             (!('baseFare' in data) || ((data.baseFare is int || data.baseFare is float) && data.baseFare >= 0 && data.baseFare <= 1000000)) &&
+             (!('additionalCharges' in data) || ((data.additionalCharges is int || data.additionalCharges is float) && data.additionalCharges >= 0 && data.additionalCharges <= 1000000));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'username', 'country', 'state', 'city',
+                         'preferredLanguage', 'preferredCurrency', 'travelInterests',
+                         'showPublicUsername', 'showProfilePhoto', 'notificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'username', 'photoUrl', 'country', 'state', 'city',
+                         'preferredLanguage', 'preferredCurrency', 'homeCity', 'travelInterests',
+                         'showPublicUsername', 'showProfilePhoto', 'notificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'email', 'username', 'photoUrl', 'country', 'state', 'city',
+                         'preferredLanguage', 'preferredCurrency', 'homeCity', 'travelInterests',
+                         'showPublicUsername', 'showProfilePhoto', 'notificationsEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /saved_products/{savedId} {
+        allow get: if isOwner(userId) && isValidId(savedId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(savedId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'itemName', 'category', 'targetCity', 'targetCountry',
+                           'referenceMinPrice', 'referenceMaxPrice', 'currency',
+                           'watchEnabled', 'alertThresholdPercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'itemName', 'category', 'targetCity', 'targetCountry',
+                           'referenceMinPrice', 'referenceMaxPrice', 'currency',
+                           'watchEnabled', 'alertThresholdPercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidSavedProduct(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(savedId) &&
+                         isValidSavedProduct(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'itemName', 'category', 'targetCity', 'targetCountry',
+                           'referenceMinPrice', 'referenceMaxPrice', 'currency',
+                           'watchEnabled', 'alertThresholdPercent', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(savedId);
+      }
+
+      match /saved_locations/{locationId} {
+        allow get: if isOwner(userId) && isValidId(locationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(locationId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'country', 'state', 'city', 'neighbourhood',
+                           'currency', 'offlineSaved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'country', 'state', 'city', 'neighbourhood',
+                           'currency', 'offlineSaved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidSavedLocation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(locationId) &&
+                         isValidSavedLocation(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'country', 'state', 'city', 'neighbourhood',
+                           'currency', 'offlineSaved', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(locationId);
+      }
+    }
+
+    match /price_contributions/{contributionId} {
+      allow get: if isSignedIn() && isValidId(contributionId) &&
+                    (existing().visibility == 'public' || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'public' || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(contributionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().visibility == 'public' &&
+                       incoming().verificationStatus == 'UNVERIFIED_COMMUNITY_REPORT' &&
+                       incoming().confirmationsCount == 0 &&
+                       incoming().disputesCount == 0 &&
+                       incoming().keys().hasAll([
+                         'userId', 'contributorLabel', 'visibility', 'contributionType', 'itemName',
+                         'category', 'quantity', 'unit', 'price', 'currency', 'country', 'state',
+                         'city', 'neighbourhood', 'observedDate', 'verificationStatus',
+                         'confirmationsCount', 'disputesCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'contributorLabel', 'visibility', 'contributionType', 'itemName',
+                         'category', 'brand', 'quantity', 'unit', 'price', 'currency', 'shopName',
+                         'country', 'state', 'city', 'neighbourhood', 'shopLocationNote',
+                         'observedDate', 'notes', 'verificationStatus', 'confirmationsCount',
+                         'disputesCount', 'startPoint', 'destination', 'vehicleType', 'distanceKm',
+                         'baseFare', 'additionalCharges', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPriceContribution(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(contributionId) &&
+                       isValidPriceContribution(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().verificationStatus == existing().verificationStatus &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         // Action 1: Owner edits their contribution details (cannot manipulate vote counts)
+                         (
+                           existing().userId == request.auth.uid &&
+                           incoming().confirmationsCount == existing().confirmationsCount &&
+                           incoming().disputesCount == existing().disputesCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'contributorLabel', 'contributionType', 'itemName', 'category', 'brand',
+                             'quantity', 'unit', 'price', 'currency', 'shopName', 'country', 'state',
+                             'city', 'neighbourhood', 'shopLocationNote', 'observedDate', 'notes',
+                             'startPoint', 'destination', 'vehicleType', 'distanceKm', 'baseFare',
+                             'additionalCharges', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Community vote increment (requires atomic creation of votes/{uid})
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['confirmationsCount', 'disputesCount', 'updatedAt']) &&
+                           (
+                             (incoming().confirmationsCount == existing().confirmationsCount + 1 && incoming().disputesCount == existing().disputesCount) ||
+                             (incoming().disputesCount == existing().disputesCount + 1 && incoming().confirmationsCount == existing().confirmationsCount)
+                           ) &&
+                           existsAfter(/databases/$(database)/documents/price_contributions/$(contributionId)/votes/$(request.auth.uid))
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(contributionId) && existing().userId == request.auth.uid;
+
+      match /votes/{voterId} {
+        allow get: if isOwner(voterId) && isValidId(contributionId) && isValidId(voterId);
+        allow list: if isOwner(voterId);
+        allow create: if isOwner(voterId) &&
+                         isValidId(contributionId) &&
+                         isValidId(voterId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'voteType', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'voteType', 'createdAt']) &&
+                         (incoming().voteType == 'CONFIRM' || incoming().voteType == 'DISPUTE') &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         exists(/databases/$(database)/documents/price_contributions/$(contributionId));
+        allow update, delete: if false;
+      }
+    }
+
+    match /community_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'targetContributionId', 'reason', 'details', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'targetContributionId', 'reason', 'details', 'suggestedPrice', 'status', 'createdAt']) &&
+                       isValidId(incoming().targetContributionId) &&
+                       incoming().reason in ['DUPLICATE', 'OUTLIER_OR_INCORRECT', 'SPAM', 'BUSINESS_CORRECTION'] &&
+                       incoming().details is string && incoming().details.size() >= 3 && incoming().details.size() <= 500 &&
+                       (!('suggestedPrice' in incoming()) || ((incoming().suggestedPrice is int || incoming().suggestedPrice is float) && incoming().suggestedPrice >= 0 && incoming().suggestedPrice <= 10000000)) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       exists(/databases/$(database)/documents/price_contributions/$(incoming().targetContributionId));
+
+      allow update, delete: if false;
+    }
+  }
+}

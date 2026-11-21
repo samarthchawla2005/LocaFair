@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, travel preferences, and privacy settings stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "fullName": { "type": "string", "description": "User full name." },
+        "email": { "type": "string", "description": "User email address (private, owner-only)." },
+        "username": { "type": "string", "description": "Public handle shown when showPublicUsername is enabled." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "country": { "type": "string", "description": "Country name." },
+        "state": { "type": "string", "description": "State or region name." },
+        "city": { "type": "string", "description": "City name." },
+        "preferredLanguage": { "type": "string", "description": "Preferred UI and phrasebook language." },
+        "preferredCurrency": { "type": "string", "description": "Preferred ISO currency code (e.g. INR, USD)." },
+        "homeCity": { "type": "string", "description": "Optional home city for reference." },
+        "travelInterests": { "type": "array", "description": "Optional list of up to 10 travel interest tags." },
+        "showPublicUsername": { "type": "boolean", "description": "Whether username is displayed on contributions." },
+        "showProfilePhoto": { "type": "boolean", "description": "Whether profile photo is visible." },
+        "notificationsEnabled": { "type": "boolean", "description": "Whether watchlist alerts are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId", "fullName", "email", "username", "country", "state", "city",
+        "preferredLanguage", "preferredCurrency", "travelInterests",
+        "showPublicUsername", "showProfilePhoto", "notificationsEnabled",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SavedProduct": {
+      "title": "SavedProduct",
+      "description": "User saved product or service watchlist entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "itemName": { "type": "string", "description": "Product or service name." },
+        "category": { "type": "string", "description": "Product or service category." },
+        "targetCity": { "type": "string", "description": "City being watched." },
+        "targetCountry": { "type": "string", "description": "Country being watched." },
+        "referenceMinPrice": { "type": "number", "description": "Last known minimum reference price." },
+        "referenceMaxPrice": { "type": "number", "description": "Last known maximum reference price." },
+        "currency": { "type": "string", "description": "ISO currency code." },
+        "watchEnabled": { "type": "boolean", "description": "Whether price change alerts are active." },
+        "alertThresholdPercent": { "type": "integer", "description": "Alert percentage threshold." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId", "itemName", "category", "targetCity", "targetCountry",
+        "referenceMinPrice", "referenceMaxPrice", "currency",
+        "watchEnabled", "alertThresholdPercent", "createdAt", "updatedAt"
+      ]
+    },
+    "SavedLocation": {
+      "title": "SavedLocation",
+      "description": "User saved destination location and offline travel marker.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID." },
+        "country": { "type": "string" },
+        "state": { "type": "string" },
+        "city": { "type": "string" },
+        "neighbourhood": { "type": "string" },
+        "currency": { "type": "string" },
+        "offlineSaved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "country", "state", "city", "neighbourhood", "currency", "offlineSaved", "createdAt", "updatedAt"]
+    },
+    "PriceContribution": {
+      "title": "PriceContribution",
+      "description": "Community-submitted price report for a product, service, or transportation fare.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contributorLabel": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "contributionType": { "type": "string", "enum": ["PRODUCT", "SERVICE", "TRANSPORTATION"] },
+        "itemName": { "type": "string" },
+        "category": { "type": "string" },
+        "brand": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "shopName": { "type": "string" },
+        "country": { "type": "string" },
+        "state": { "type": "string" },
+        "city": { "type": "string" },
+        "neighbourhood": { "type": "string" },
+        "shopLocationNote": { "type": "string" },
+        "observedDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED_COMMUNITY_REPORT", "COMMUNITY_CONFIRMED", "RECEIPT_VERIFIED", "OFFICIAL_PRICE", "BUSINESS_SUBMITTED"] },
+        "confirmationsCount": { "type": "integer" },
+        "disputesCount": { "type": "integer" },
+        "startPoint": { "type": "string" },
+        "destination": { "type": "string" },
+        "vehicleType": { "type": "string" },
+        "distanceKm": { "type": "number" },
+        "baseFare": { "type": "number" },
+        "additionalCharges": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "contributorLabel", "visibility", "contributionType", "itemName",
+        "category", "quantity", "unit", "price", "currency", "country", "state",
+        "city", "neighbourhood", "observedDate", "verificationStatus",
+        "confirmationsCount", "disputesCount", "createdAt", "updatedAt"
+      ]
+    },
+    "ContributionVote": {
+      "title": "ContributionVote",
+      "description": "Per-user confirmation or dispute vote on a price contribution.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "voteType": { "type": "string", "enum": ["CONFIRM", "DISPUTE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "voteType", "createdAt"]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Flagged contribution or business correction request for moderation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetContributionId": { "type": "string" },
+        "reason": { "type": "string", "enum": ["DUPLICATE", "OUTLIER_OR_INCORRECT", "SPAM", "BUSINESS_CORRECTION"] },
+        "details": { "type": "string" },
+        "suggestedPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetContributionId", "reason", "details", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated by userId."
+    },
+    "/users/{userId}/saved_products/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedProduct" },
+      "description": "User saved products and price watchlist items."
+    },
+    "/users/{userId}/saved_locations/{locationId}": {
+      "schema": { "$ref": "#/entities/SavedLocation" },
+      "description": "User saved destinations."
+    },
+    "/price_contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/PriceContribution" },
+      "description": "Community price contributions for products, services, and transportation."
+    },
+    "/price_contributions/{contributionId}/votes/{voterId}": {
+      "schema": { "$ref": "#/entities/ContributionVote" },
+      "description": "Single vote per user per price contribution."
+    },
+    "/community_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Moderation flags and business correction requests."
+    }
+  }
+}

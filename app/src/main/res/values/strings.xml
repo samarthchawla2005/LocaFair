@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">LocaFair</string>
+    <string name="app_tagline">Know the Local Price. Pay the Fair Price.</string>
+    <string name="search_placeholder">Search any product, service or local fare…</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_ask_fair">Fair Check</string>
+    <string name="nav_transit">Transit</string>
+    <string name="nav_community">Community</string>
+    <string name="nav_profile">Profile</string>
+</resources>

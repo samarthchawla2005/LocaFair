@@ -1,0 +1,6 @@
+{
+  "name": "LocaFair",
+  "description": "Location-aware price transparency and traveller assistance platform for local product prices, services, and fare fairness.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
